@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaderboard - SSC CGL Pro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">📚 SSC CGL Pro</div>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="dashboard.html">Dashboard</a>
+    </div>
+  </nav>
+
+  <section class="leaderboard-section">
+
+    <div class="leaderboard-header">
+      <h1>🏆 All India Leaderboard</h1>
+      <p>Top performers ki ranking</p>
+    </div>
+
+    <div class="top-three" id="top-three">
+      <!-- Top 3 yahan aayenge -->
+    </div>
+
+    <div class="leaderboard-table-box">
+      <table class="leaderboard-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Naam</th>
+            <th>Best Score</th>
+            <th>Tests Diye</th>
+            <th>Avg Score</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-body">
+          <tr><td colspan="5">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+  <script type="module">
+    import { supabase } from "./supabase-config.js";
+
+    // Results aur profiles dono lo
+    const { data: results } = await supabase
+      .from("results")
+      .select("user_id, score");
+
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, full_name");
+
+    if (!results || results.length === 0) {
+      document.getElementById("leaderboard-body").innerHTML =
+        "<tr><td colspan='5'>Abhi koi result nahi hai.</td></tr>";
+    } else {
+
+      // User wise stats banao
+      const userStats = {};
+      results.forEach(r => {
+        if (!userStats[r.user_id]) {
+          userStats[r.user_id] = { scores: [], total: 0 };
+        }
+        userStats[r.user_id].scores.push(r.score);
+        userStats[r.user_id].total++;
+      });
+
+      // Profile naam lagao
+      const profileMap = {};
+      profiles.forEach(p => profileMap[p.id] = p.full_name);
+
+      // Sort karo best score se
+      const sorted = Object.entries(userStats)
+        .map(([uid, data]) => ({
+          name: profileMap[uid] || "Anonymous",
+          bestScore: Math.max(...data.scores),
+          testsGiven: data.total,
+          avgScore: (data.scores.reduce((a, b) => a + b, 0) / data.total).toFixed(1)
+        }))
+        .sort((a, b) => b.bestScore - a.bestScore);
+
+      // Top 3 cards
+      const medals = ["🥇", "🥈", "🥉"];
+      const topThreeHTML = sorted.slice(0, 3).map((u, i) => `
+        <div class="top-card rank-${i + 1}">
+          <div class="medal">${medals[i]}</div>
+          <div class="top-name">${u.name}</div>
+          <div class="top-score">${u.bestScore}</div>
+          <div class="top-label">Best Score</div>
+        </div>
+      `).join("");
+      document.getElementById("top-three").innerHTML = topThreeHTML;
+
+      // Poori table
+      const tableHTML = sorted.map((u, i) => `
+        <tr class="${i < 3 ? "top-row" : ""}">
+          <td><strong>#${i + 1}</strong></td>
+          <td>${u.name}</td>
+          <td><strong>${u.bestScore}</strong></td>
+          <td>${u.testsGiven}</td>
+          <td>${u.avgScore}</td>
+        </tr>
+      `).join("");
+      document.getElementById("leaderboard-body").innerHTML = tableHTML;
+    }
+
+  </script>
+
+</body>
+</html>

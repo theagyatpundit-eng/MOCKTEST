@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test - SSC CGL Pro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">📚 SSC CGL Pro</div>
+    <div class="timer-box">
+      ⏱️ बचा हुआ समय: <span id="timer">60:00</span>
+    </div>
+  </nav>
+
+  <section class="test-section">
+
+    <div class="test-header">
+      <h2 id="test-title">Loading...</h2>
+      <div class="test-meta">
+        <span id="test-progress">प्रश्न 0 / 0</span>
+        <span id="attempted-count">✅ हल किये: 0</span>
+        <span id="skipped-count">⏭️ छोड़े: 0</span>
+      </div>
+    </div>
+
+    <!-- Question Numbers Panel -->
+    <div class="question-panel" id="question-panel"></div>
+
+    <div id="test-container">
+      <p>प्रश्न लोड हो रहे हैं...</p>
+    </div>
+
+    <div class="test-footer">
+      <button class="btn-secondary" id="prev-btn" onclick="prevQuestion()">⬅️ पिछला</button>
+      <button class="btn-primary" id="next-btn" onclick="nextQuestion()">अगला ➡️</button>
+      <button class="btn-danger" id="submit-btn" style="display:none" onclick="confirmSubmit()">Submit Test 🏁</button>
+    </div>
+
+  </section>
+
+  <!-- Analysis Modal -->
+  <div id="analysis-modal" style="display:none" class="modal-overlay">
+    <div class="modal-box">
+      <h2>📊 विस्तृत विश्लेषण</h2>
+      <div class="analysis-summary" id="analysis-summary"></div>
+      <div id="analysis-questions"></div>
+      <div class="modal-footer">
+        <a href="leaderboard.html" class="btn-secondary">🏆 Leaderboard</a>
+        <a href="dashboard.html" class="btn-primary">📊 Dashboard</a>
+        <a href="index.html" class="btn-secondary">🏠 Home</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from "./supabase-config.js";
+
+    // Login check
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      alert("पहले login करो!");
+      window.location.href = "login.html";
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const testId = params.get("id");
+    if (!testId) { window.location.href = "index.html"; }
+
+    // Test info lo
+    const { data: test } = await supabase
+      .from("tests")
+      .select("*")
+      .eq("id", testId)
+      .single();
+
+    // Questions lo - sirf is test ke
+    const { data: questions } = await supabase
+      .from("questions")
+      .select("*")
+      .eq("test_id", testId);
+
+    document.getElementById("test-title").textContent = test.title;
+
+    let currentQ = 0;
+    let answers = {};
+    let timeLeft = test.duration_minutes * 60;
+
+    // Question number panel banao
+    function buildPanel() {
+      const panel = document.getElementById("question-panel");
+      panel.innerHTML = questions.map((q, i) => `
+        <button class="q-num ${answers[q.id] ? 'answered' : ''} ${i === currentQ ? 'active' : ''}"
+          onclick="jumpTo(${i})">${i + 1}</button>
+      `).join("");
+    }
+
+    // Timer
+    const timerEl = document.getElementById("timer");
+    const timerInterval = setInterval(() => {
+      timeLeft--;
+      const mins = Math.floor(timeLeft / 60).toString().padStart(2, "0");
+      const secs = (timeLeft % 60).toString().padStart(2, "0");
+      timerEl.textContent = `${mins}:${secs}`;
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        submitTest();
+      }
+      if (timeLeft <= 300) timerEl.style.color = "#ef4444";
+    }, 1000);
+
+    // Question dikhao
+    window.showQuestion = (index) => {
+      const q = questions[index];
+      const attempted = Object.keys(answers).length;
+      const skipped = index - attempted < 0 ? 0 : index - attempted;
+
+      document.getElementById("test-progress").textContent = `प्रश्न ${index + 1} / ${questions.length}`;
+      document.getElementById("attempted-count").textContent = `✅ हल किये: ${attempted}`;
+      document.getElementById("skipped-count").textContent = `⏭️ छोड़े: ${questions.length - attempted}`;
+
+      document.getElementById("test-container").innerHTML = `
+        <div class="question-box">
+          <div class="question-subject">${q.subject} • ${q.difficulty === 'easy' ? '🟢 आसान' : q.difficulty === 'medium' ? '🟡 मध्यम' : '🔴 कठिन'}</div>
+          <h3>प्र${index + 1}. ${q.question_text}</h3>
+          <div class="options">
+            ${["a", "b", "c", "d"].map(opt => `
+              <label class="option-label ${answers[q.id] === opt ? "selected" : ""}">
+                <input type="radio" name="option" value="${opt}"
+                  ${answers[q.id] === opt ? "checked" : ""}
+                  onchange="selectAnswer('${q.id}', '${opt}')">
+                <span>${opt.toUpperCase()}. ${q["option_" + opt]}</span>
+              </label>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("prev-btn").style.display = index === 0 ? "none" : "inline-block";
+      document.getElementById("next-btn").style.display = index === questions.length - 1 ? "none" : "inline-block";
+      document.getElementById("submit-btn").style.display = index === questions.length - 1 ? "inline-block" : "none";
+
+      buildPanel();
+    };
+
+    window.selectAnswer = (qId, option) => {
+      answers[qId] = option;
+      showQuestion(currentQ);
+    };
+
+    window.nextQuestion = () => {
+      if (currentQ < questions.length - 1) { currentQ++; showQuestion(currentQ); }
+    };
+
+    window.prevQuestion = () => {
+      if (currentQ > 0) { currentQ--; showQuestion(currentQ); }
+    };
+
+    window.jumpTo = (index) => {
+      currentQ = index;
+      showQuestion(currentQ);
+    };
+
+    window.confirmSubmit = () => {
+      const attempted = Object.keys(answers).length;
+      const remaining = questions.length - attempted;
+      if (remaining > 0) {
+        if (!confirm(`अभी ${remaining} प्रश्न बाकी हैं। क्या आप submit करना चाहते हैं?`)) return;
+      }
+      submitTest();
+    };
+
+    window.submitTest = async () => {
+      clearInterval(timerInterval);
+
+      let correct = 0;
+      let wrong = 0;
+      const questionResults = [];
+
+      questions.forEach(q => {
+        const userAnswer = answers[q.id];
+        const isCorrect = userAnswer === q.correct_option;
+        if (isCorrect) correct++;
+        else if (userAnswer) wrong++;
+
+        questionResults.push({
+          question: q.question_text,
+          subject: q.subject,
+          difficulty: q.difficulty,
+          userAnswer: userAnswer || null,
+          correctAnswer: q.correct_option,
+          options: {
+            a: q.option_a, b: q.option_b,
+            c: q.option_c, d: q.option_d
+          },
+          explanation: q.explanation,
+          isCorrect: isCorrect,
+          isSkipped: !userAnswer
+        });
+      });
+
+      const score = correct * 2 - wrong * 0.5;
+      const timeTaken = test.duration_minutes * 60 - timeLeft;
+
+      // Result save karo
+      await supabase.from("results").insert({
+        user_id: user.id,
+        test_id: testId,
+        score: score,
+        total_questions: questions.length,
+        correct_answers: correct,
+        wrong_answers: wrong,
+        time_taken_seconds: timeTaken
+      });
+
+      // Analysis dikhao
+      showAnalysis(questionResults, correct, wrong, score, timeTaken);
+    };
+
+    function showAnalysis(qResults, correct, wrong, score, timeTaken) {
+      const skipped = qResults.filter(q => q.isSkipped).length;
+      const accuracy = Math.round((correct / qResults.length) * 100);
+      const mins = Math.floor(timeTaken / 60);
+      const secs = timeTaken % 60;
+
+      // Subject wise analysis
+      const subjects = {};
+      qResults.forEach(q => {
+        if (!subjects[q.subject]) subjects[q.subject] = { correct: 0, wrong: 0, skipped: 0 };
+        if (q.isCorrect) subjects[q.subject].correct++;
+        else if (q.isSkipped) subjects[q.subject].skipped++;
+        else subjects[q.subject].wrong++;
+      });
+
+      const subjectHTML = Object.entries(subjects).map(([sub, data]) => `
+        <div class="subject-stat">
+          <span class="sub-name">${sub}</span>
+          <span class="sub-correct">✅ ${data.correct}</span>
+          <span class="sub-wrong">❌ ${data.wrong}</span>
+          <span class="sub-skip">⏭️ ${data.skipped}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("analysis-summary").innerHTML = `
+        <div class="analysis-score-row">
+          <div class="a-card green">
+            <h3>${correct}</h3><p>✅ सही</p>
+          </div>
+          <div class="a-card red">
+            <h3>${wrong}</h3><p>❌ गलत</p>
+          </div>
+          <div class="a-card gold">
+            <h3>${skipped}</h3><p>⏭️ छोड़े</p>
+          </div>
+          <div class="a-card brown">
+            <h3>${score.toFixed(1)}</h3><p>🏆 Score</p>
+          </div>
+          <div class="a-card brown">
+            <h3>${accuracy}%</h3><p>🎯 Accuracy</p>
+          </div>
+          <div class="a-card brown">
+            <h3>${mins}m ${secs}s</h3><p>⏱️ समय</p>
+          </div>
+        </div>
+        <div class="subject-analysis">
+          <h3>📚 विषय-वार विश्लेषण</h3>
+          ${subjectHTML}
+        </div>
+      `;
+
+      // Har question ka analysis
+      const questionsHTML = qResults.map((q, i) => `
+        <div class="analysis-question ${q.isCorrect ? 'correct' : q.isSkipped ? 'skipped' : 'wrong'}">
+          <div class="aq-header">
+            <span class="aq-num">प्र${i + 1}</span>
+            <span class="aq-subject">${q.subject}</span>
+            <span class="aq-status">${q.isCorrect ? '✅ सही' : q.isSkipped ? '⏭️ छोड़ा' : '❌ गलत'}</span>
+          </div>
+          <p class="aq-question">${q.question}</p>
+          <div class="aq-options">
+            ${["a", "b", "c", "d"].map(opt => `
+              <div class="aq-option 
+                ${opt === q.correctAnswer ? 'correct-opt' : ''} 
+                ${opt === q.userAnswer && !q.isCorrect ? 'wrong-opt' : ''}">
+                ${opt.toUpperCase()}. ${q.options[opt]}
+                ${opt === q.correctAnswer ? ' ✅' : ''}
+                ${opt === q.userAnswer && !q.isCorrect ? ' ❌ (तुम्हारा जवाब)' : ''}
+                ${opt === q.userAnswer && q.isCorrect ? ' ✅ (तुम्हारा जवाब)' : ''}
+              </div>
+            `).join("")}
+          </div>
+          ${q.explanation ? `<div class="aq-explanation">💡 <strong>समझाइश:</strong> ${q.explanation}</div>` : ''}
+        </div>
+      `).join("");
+
+      document.getElementById("analysis-questions").innerHTML = `
+        <h3 style="color:#d4a843; margin: 24px 0 16px;">📝 प्रश्न-वार विश्लेषण</h3>
+        ${questionsHTML}
+      `;
+
+      document.getElementById("analysis-modal").style.display = "flex";
+    }
+
+    // Pehla question dikhao
+    if (questions && questions.length > 0) {
+      showQuestion(0);
+    } else {
+      document.getElementById("test-container").innerHTML = "<p>इस test में अभी कोई प्रश्न नहीं है।</p>";
+    }
+
+  </script>
+
+</body>
+</html>

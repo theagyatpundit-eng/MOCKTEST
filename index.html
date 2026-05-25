@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSC CGL Test Series</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Folder Section */
+    .exams-section {
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .exams-section h2 {
+      text-align: center;
+      color: #d4a843;
+      font-size: 2rem;
+      margin-bottom: 30px;
+    }
+
+    /* Exam Folder Card */
+    .exam-folder {
+      background: linear-gradient(135deg, #1e1e2e, #2a2a3e);
+      border: 2px solid #d4a843;
+      border-radius: 16px;
+      padding: 30px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .exam-folder:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(212, 168, 67, 0.3);
+      border-color: #f0c050;
+    }
+
+    .folder-icon {
+      font-size: 3.5rem;
+    }
+
+    .folder-info h3 {
+      color: #f0c050;
+      font-size: 1.6rem;
+      margin-bottom: 6px;
+    }
+
+    .folder-info p {
+      color: #aaa;
+      font-size: 0.95rem;
+    }
+
+    .folder-arrow {
+      margin-left: auto;
+      font-size: 1.8rem;
+      color: #d4a843;
+      transition: transform 0.3s;
+    }
+
+    .exam-folder:hover .folder-arrow {
+      transform: translateX(6px);
+    }
+
+    /* Sections View (4 subjects) */
+    .sections-view {
+      display: none;
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+
+    .back-btn {
+      background: none;
+      border: 2px solid #d4a843;
+      color: #d4a843;
+      padding: 10px 22px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      margin-bottom: 24px;
+      transition: all 0.2s;
+    }
+
+    .back-btn:hover {
+      background: #d4a843;
+      color: #000;
+    }
+
+    .sections-title {
+      color: #f0c050;
+      font-size: 1.8rem;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    /* Subject Accordion */
+    .subject-block {
+      background: #1e1e2e;
+      border: 1.5px solid #333;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .subject-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .subject-header:hover {
+      background: #2a2a3e;
+    }
+
+    .subject-header h3 {
+      color: #fff;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .subject-toggle {
+      color: #d4a843;
+      font-size: 1.4rem;
+      transition: transform 0.3s;
+    }
+
+    .subject-block.open .subject-toggle {
+      transform: rotate(180deg);
+    }
+
+    /* Tests Grid inside subject */
+    .tests-grid {
+      display: none;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      padding: 0 24px 24px;
+    }
+
+    .subject-block.open .tests-grid {
+      display: grid;
+    }
+
+    /* Test Card */
+    .test-card-new {
+      background: #12121e;
+      border: 1.5px solid #2a2a3e;
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .test-card-new:hover {
+      border-color: #d4a843;
+      transform: translateY(-2px);
+    }
+
+    .test-card-new h4 {
+      color: #fff;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    .test-card-new .test-meta-info {
+      color: #888;
+      font-size: 0.8rem;
+      margin-bottom: 14px;
+    }
+
+    .free-badge {
+      background: #16a34a;
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    .locked-badge {
+      background: #7c3aed;
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    .btn-start {
+      display: inline-block;
+      background: linear-gradient(135deg, #6c63ff, #a855f7);
+      color: #fff;
+      padding: 9px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      width: 100%;
+      transition: opacity 0.2s;
+    }
+
+    .btn-start:hover { opacity: 0.85; }
+
+    .btn-unlock {
+      background: linear-gradient(135deg, #d4a843, #f0c050);
+      color: #000;
+      padding: 9px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 700;
+      width: 100%;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-unlock:hover { opacity: 0.85; }
+
+    /* Payment Modal */
+    .payment-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .payment-overlay.active {
+      display: flex;
+    }
+
+    .payment-box {
+      background: #1e1e2e;
+      border: 2px solid #d4a843;
+      border-radius: 16px;
+      padding: 36px;
+      max-width: 440px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .payment-box h2 {
+      color: #f0c050;
+      margin-bottom: 10px;
+    }
+
+    .payment-box p {
+      color: #aaa;
+      margin-bottom: 24px;
+      font-size: 0.95rem;
+    }
+
+    .price-tag {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #d4a843;
+      margin-bottom: 6px;
+    }
+
+    .price-sub {
+      color: #888;
+      font-size: 0.85rem;
+      margin-bottom: 24px;
+    }
+
+    .payment-features {
+      text-align: left;
+      margin-bottom: 24px;
+      background: #12121e;
+      border-radius: 10px;
+      padding: 16px 20px;
+    }
+
+    .payment-features li {
+      color: #ccc;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      list-style: none;
+    }
+
+    .payment-features li::before {
+      content: "✅ ";
+    }
+
+    .btn-pay {
+      background: linear-gradient(135deg, #d4a843, #f0c050);
+      color: #000;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 12px;
+      transition: opacity 0.2s;
+    }
+
+    .btn-pay:hover { opacity: 0.85; }
+
+    .btn-cancel-pay {
+      background: none;
+      border: 1.5px solid #555;
+      color: #aaa;
+      padding: 10px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .btn-cancel-pay:hover {
+      border-color: #aaa;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">📚 SSC CGL Pro</div>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a id="nav-login" href="login.html">Login</a>
+      <a id="nav-dashboard" href="dashboard.html" style="display:none">Dashboard</a>
+      <button id="nav-logout" style="display:none" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <h1>SSC CGL की तैयारी करो<br>सबसे बेहतर तरीके से</h1>
+    <p>Free Mock Tests • Detailed Analysis • All India Rank</p>
+    <a href="login.html" class="btn-primary">अभी शुरू करो - Free</a>
+  </section>
+
+  <!-- Features -->
+  <section class="features">
+    <div class="feature-card">
+      <span>📝</span>
+      <h3>100+ Mock Tests</h3>
+      <p>SSC CGL pattern pe based full length tests</p>
+    </div>
+    <div class="feature-card">
+      <span>⏱️</span>
+      <h3>Real Timer</h3>
+      <p>Exactly exam jaisa experience</p>
+    </div>
+    <div class="feature-card">
+      <span>📊</span>
+      <h3>Detailed Analysis</h3>
+      <p>Har question ka explanation</p>
+    </div>
+    <div class="feature-card">
+      <span>🏆</span>
+      <h3>All India Rank</h3>
+      <p>Leaderboard pe apni rank dekho</p>
+    </div>
+  </section>
+
+  <!-- Exam Folders -->
+  <section class="exams-section" id="folders-view">
+    <h2>📂 Exam Chuno</h2>
+
+    <div class="exam-folder" onclick="openExam('ssc-cgl')">
+      <div class="folder-icon">📁</div>
+      <div class="folder-info">
+        <h3>SSC CGL</h3>
+        <p>4 Subjects • 20 Free Tests • 80+ Premium Tests</p>
+      </div>
+      <div class="folder-arrow">→</div>
+    </div>
+
+    <!-- Baad mein aur exams add kar sakte ho -->
+    <div class="exam-folder" style="opacity:0.5; cursor:not-allowed;">
+      <div class="folder-icon">📁</div>
+      <div class="folder-info">
+        <h3>SSC CHSL <span style="color:#888; font-size:0.8rem;">(Coming Soon)</span></h3>
+        <p>Jaldi aa raha hai...</p>
+      </div>
+      <div class="folder-arrow">→</div>
+    </div>
+
+  </section>
+
+  <!-- Sections View (4 Subjects) -->
+  <section class="sections-view" id="sections-view">
+    <button class="back-btn" onclick="goBack()">← Wapas Jao</button>
+    <h2 class="sections-title">📁 SSC CGL — Subject Chuno</h2>
+
+    <!-- ENGLISH -->
+    <div class="subject-block" id="block-english">
+      <div class="subject-header" onclick="toggleSubject('english')">
+        <h3>🔤 English</h3>
+        <span class="subject-toggle">▼</span>
+      </div>
+      <div class="tests-grid" id="grid-english">
+        <!-- JS se fill hoga -->
+      </div>
+    </div>
+
+    <!-- GENERAL STUDIES -->
+    <div class="subject-block" id="block-gs">
+      <div class="subject-header" onclick="toggleSubject('gs')">
+        <h3>🌍 General Studies</h3>
+        <span class="subject-toggle">▼</span>
+      </div>
+      <div class="tests-grid" id="grid-gs">
+      </div>
+    </div>
+
+    <!-- MATHS -->
+    <div class="subject-block" id="block-maths">
+      <div class="subject-header" onclick="toggleSubject('maths')">
+        <h3>🔢 Maths</h3>
+        <span class="subject-toggle">▼</span>
+      </div>
+      <div class="tests-grid" id="grid-maths">
+      </div>
+    </div>
+
+    <!-- REASONING -->
+    <div class="subject-block" id="block-reasoning">
+      <div class="subject-header" onclick="toggleSubject('reasoning')">
+        <h3>🧠 Reasoning</h3>
+        <span class="subject-toggle">▼</span>
+      </div>
+      <div class="tests-grid" id="grid-reasoning">
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Payment Modal -->
+  <div class="payment-overlay" id="payment-modal">
+    <div class="payment-box">
+      <div style="font-size:2.5rem; margin-bottom:10px;">🔓</div>
+      <h2>Premium Test Unlock Karo</h2>
+      <p id="payment-test-name">Test ka naam</p>
+      <div class="price-tag">₹299</div>
+      <div class="price-sub">Ek baar pay karo, saare premium tests unlock</div>
+      <ul class="payment-features">
+        <li>Saare 4 subjects ke premium tests</li>
+        <li>Detailed analysis har question ka</li>
+        <li>All India Rank</li>
+        <li>1 saal ki validity</li>
+      </ul>
+      <button class="btn-pay" onclick="initiatePayment()">
+        💳 Abhi Pay Karo — ₹299
+      </button>
+      <button class="btn-cancel-pay" onclick="closePayment()">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from "./supabase-config.js";
+
+    // Login check
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      document.getElementById("nav-login").style.display = "none";
+      document.getElementById("nav-dashboard").style.display = "inline";
+      document.getElementById("nav-logout").style.display = "inline";
+    }
+
+    // =====================
+    // SUBJECT CONFIG
+    // =====================
+    const subjectConfig = [
+      { key: "english",   label: "English",          gridId: "grid-english",   dbValue: "ENGLISH"          },
+      { key: "gs",        label: "General Studies",  gridId: "grid-gs",        dbValue: "GENERAL STUDIES"  },
+      { key: "maths",     label: "Maths",            gridId: "grid-maths",     dbValue: "MATHS"            },
+      { key: "reasoning", label: "Reasoning",        gridId: "grid-reasoning", dbValue: "REASONING"        },
+    ];
+
+    // Supabase se tests lo
+    const { data: tests } = await supabase.from("tests").select("*");
+
+    // Har subject ka grid fill karo
+    subjectConfig.forEach(sub => {
+      const subTests = tests
+        ? tests.filter(t => t.subject === sub.dbValue)
+        : [];
+
+      // Agar DB mein tests nahi toh dummy tests dikhao
+      const displayTests = subTests.length > 0
+        ? subTests
+        : Array.from({ length: 10 }, (_, i) => ({
+            id: `dummy-${sub.key}-${i}`,
+            title: `${sub.label} Test ${i + 1}`,
+            duration_minutes: 30,
+            total_questions: 25,
+            is_free: i < 5   // Pehle 5 free
+          }));
+
+      const grid = document.getElementById(sub.gridId);
+      grid.innerHTML = displayTests.map((test, index) => {
+        // Pehle 5 free, baaki locked
+        const isFree = index < 5;
+
+        return `
+          <div class="test-card-new">
+            <span class="${isFree ? 'free-badge' : 'locked-badge'}">
+              ${isFree ? '🆓 Free' : '🔒 Premium'}
+            </span>
+            <h4>${test.title}</h4>
+            <div class="test-meta-info">
+              ⏱️ ${test.duration_minutes || 30} min • 
+              📝 ${test.total_questions || 25} Qs
+            </div>
+            ${isFree
+              ? `<a href="test.html?id=${test.id}" class="btn-start">Start Test ▶</a>`
+              : `<button class="btn-unlock" onclick="showPayment('${test.id}', '${test.title}')">
+                   🔓 Unlock — ₹299
+                 </button>`
+            }
+          </div>
+        `;
+      }).join("");
+    });
+
+    // =====================
+    // FOLDER NAVIGATION
+    // =====================
+    window.openExam = (examKey) => {
+      document.getElementById("folders-view").style.display = "none";
+      document.getElementById("sections-view").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.goBack = () => {
+      document.getElementById("sections-view").style.display = "none";
+      document.getElementById("folders-view").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    // =====================
+    // SUBJECT ACCORDION
+    // =====================
+    window.toggleSubject = (key) => {
+      const block = document.getElementById(`block-${key}`);
+      block.classList.toggle("open");
+    };
+
+    // =====================
+    // PAYMENT MODAL
+    // =====================
+    let currentPaymentTestId = null;
+
+    window.showPayment = (testId, testName) => {
+      currentPaymentTestId = testId;
+      document.getElementById("payment-test-name").textContent =
+        `"${testName}" aur saare premium tests unlock karo`;
+      document.getElementById("payment-modal").classList.add("active");
+    };
+
+    window.closePayment = () => {
+      document.getElementById("payment-modal").classList.remove("active");
+      currentPaymentTestId = null;
+    };
+
+    window.initiatePayment = () => {
+      // ====================================
+      // YAHAN RAZORPAY/STRIPE LAGANA HAI
+      // ====================================
+      // Abhi ke liye alert dikhata hai
+      alert(`Payment gateway yahan lagega!\n\nRazorpay ya Stripe ka code yahan add karo.\nTest ID: ${currentPaymentTestId}`);
+
+      // Razorpay example (jab key milegi tab uncomment karna):
+      /*
+      const options = {
+        key: "YOUR_RAZORPAY_KEY",
+        amount: 29900,         // ₹299 = 29900 paise
+        currency: "INR",
+        name: "SSC CGL Pro",
+        description: "Premium Tests Unlock",
+        handler: async function (response) {
+          // Payment success - user ko unlock karo
+          await supabase.from("payments").insert({
+            user_id: user.id,
+            payment_id: response.razorpay_payment_id,
+            amount: 299
+          });
+          alert("Payment successful! Tests unlock ho gaye!");
+          window.location.reload();
+        },
+      };
+      const rzp = new Razorpay(options);
+      rzp.open();
+      */
+
+      closePayment();
+    };
+
+    // =====================
+    // LOGOUT
+    // =====================
+    window.logout = async () => {
+      await supabase.auth.signOut();
+      window.location.reload();
+    };
+
+  </script>
+
+</body>
+</html>

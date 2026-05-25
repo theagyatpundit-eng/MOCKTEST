@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - SSC CGL Pro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">📚 SSC CGL Pro</div>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="leaderboard.html">Leaderboard</a>
+    </div>
+  </nav>
+
+  <section class="auth-section">
+    <div class="auth-box">
+
+      <div class="auth-tabs">
+        <button class="tab-btn active" onclick="showTab('login')">Login</button>
+        <button class="tab-btn" onclick="showTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="login-tab">
+        <h2>Welcome Back! 👋</h2>
+        <p class="auth-subtitle">Apne account mein login karo</p>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="email@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="Password daalo">
+        </div>
+        <button class="btn-primary full-width" onclick="loginUser()">Login Karo</button>
+        <p id="login-msg" class="msg"></p>
+      </div>
+
+      <!-- Register Form -->
+      <div id="register-tab" style="display:none">
+        <h2>Account Banao 🚀</h2>
+        <p class="auth-subtitle">Free mein register karo</p>
+        <div class="form-group">
+          <label>Poora Naam</label>
+          <input type="text" id="reg-name" placeholder="Apna naam likho">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="reg-email" placeholder="email@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-password" placeholder="Strong password daalo">
+        </div>
+        <button class="btn-primary full-width" onclick="registerUser()">Register Karo</button>
+        <p id="reg-msg" class="msg"></p>
+      </div>
+
+    </div>
+  </section>
+
+  <script type="module">
+    import { supabase } from "./supabase-config.js";
+
+    // Agar already logged in hai toh home pe bhejo
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) window.location.href = "index.html";
+
+    // Tab switch
+    window.showTab = (tab) => {
+      document.getElementById("login-tab").style.display = tab === "login" ? "block" : "none";
+      document.getElementById("register-tab").style.display = tab === "register" ? "block" : "none";
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+      event.target.classList.add("active");
+    };
+
+    // Login
+    window.loginUser = async () => {
+      const email = document.getElementById("login-email").value;
+      const password = document.getElementById("login-password").value;
+      const msg = document.getElementById("login-msg");
+
+      if (!email || !password) {
+        msg.textContent = "Email aur password dono bharo!";
+        msg.style.color = "red";
+        return;
+      }
+
+      msg.textContent = "Logging in...";
+      msg.style.color = "gray";
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        msg.textContent = "❌ " + error.message;
+        msg.style.color = "red";
+      } else {
+        msg.textContent = "✅ Login successful! Redirect ho raha hai...";
+        msg.style.color = "green";
+        setTimeout(() => window.location.href = "index.html", 1000);
+      }
+    };
+
+    // Register
+    window.registerUser = async () => {
+      const name = document.getElementById("reg-name").value;
+      const email = document.getElementById("reg-email").value;
+      const password = document.getElementById("reg-password").value;
+      const msg = document.getElementById("reg-msg");
+
+      if (!name || !email || !password) {
+        msg.textContent = "Saare fields bharo!";
+        msg.style.color = "red";
+        return;
+      }
+
+      if (password.length < 6) {
+        msg.textContent = "Password kam se kam 6 characters ka hona chahiye!";
+        msg.style.color = "red";
+        return;
+      }
+
+      msg.textContent = "Registering...";
+      msg.style.color = "gray";
+
+      const { data, error } = await supabase.auth.signUp({ email, password });
+
+      if (error) {
+        msg.textContent = "❌ " + error.message;
+        msg.style.color = "red";
+      } else {
+        // Profile bhi save karo
+        await supabase.from("profiles").insert({
+          id: data.user.id,
+          email: email,
+          full_name: name
+        });
+        msg.textContent = "✅ Account ban gaya! Ab login karo.";
+        msg.style.color = "green";
+        setTimeout(() => showTab('login'), 2000);
+      }
+    };
+  </script>
+
+</body>
+</html>

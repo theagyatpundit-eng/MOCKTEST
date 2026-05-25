@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Result - SSC CGL Pro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">📚 SSC CGL Pro</div>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="dashboard.html">Dashboard</a>
+    </div>
+  </nav>
+
+  <section class="result-section">
+
+    <div class="result-box">
+
+      <div id="result-emoji" class="result-emoji">🎯</div>
+      <h1 id="result-heading">Tumhara Result</h1>
+
+      <div class="score-circle">
+        <span id="score-display">0</span>
+        <small>Score</small>
+      </div>
+
+      <div class="result-stats">
+        <div class="stat-card green">
+          <h3 id="correct-count">0</h3>
+          <p>✅ Sahi</p>
+        </div>
+        <div class="stat-card red">
+          <h3 id="wrong-count">0</h3>
+          <p>❌ Galat</p>
+        </div>
+        <div class="stat-card gray">
+          <h3 id="skip-count">0</h3>
+          <p>⏭️ Skip</p>
+        </div>
+        <div class="stat-card blue">
+          <h3 id="accuracy-display">0%</h3>
+          <p>🎯 Accuracy</p>
+        </div>
+      </div>
+
+      <div class="result-message" id="result-message"></div>
+
+      <div class="result-buttons">
+        <a href="index.html" class="btn-primary">🏠 Home Jao</a>
+        <a href="leaderboard.html" class="btn-secondary">🏆 Leaderboard Dekho</a>
+        <a href="dashboard.html" class="btn-secondary">📊 Dashboard Dekho</a>
+      </div>
+
+    </div>
+
+  </section>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const correct = parseInt(params.get("correct")) || 0;
+    const wrong = parseInt(params.get("wrong")) || 0;
+    const score = parseFloat(params.get("score")) || 0;
+    const total = parseInt(params.get("total")) || 0;
+    const skipped = total - correct - wrong;
+    const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+    document.getElementById("score-display").textContent = score.toFixed(1);
+    document.getElementById("correct-count").textContent = correct;
+    document.getElementById("wrong-count").textContent = wrong;
+    document.getElementById("skip-count").textContent = skipped;
+    document.getElementById("accuracy-display").textContent = accuracy + "%";
+
+    // Performance message
+    let emoji, heading, message;
+    if (accuracy >= 80) {
+      emoji = "🏆";
+      heading = "Zabardast Performance!";
+      message = "Bahut badhiya! Tumhari taiyari kaafi achi hai. Aise hi mehnat karte raho!";
+    } else if (accuracy >= 60) {
+      emoji = "👍";
+      heading = "Achha Kiya!";
+      message = "Theek taiyari hai! Thoda aur practice karo aur top rank pakka hai.";
+    } else if (accuracy >= 40) {
+      emoji = "📚";
+      heading = "Aur Mehnat Karo!";
+      message = "Abhi aur practice ki zaroorat hai. Weak topics pe focus karo.";
+    } else {
+      emoji = "💪";
+      heading = "Himmat Mat Haro!";
+      message = "Shuruat hai ye! Roz practice karo, improvement zaroor aayegi.";
+    }
+
+    document.getElementById("result-emoji").textContent = emoji;
+    document.getElementById("result-heading").textContent = heading;
+    document.getElementById("result-message").textContent = message;
+  </script>
+
+</body>
+</html>
